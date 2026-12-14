@@ -1,4 +1,4 @@
-import { prisma } from "../lib/prisma";
+import { prisma } from "../lib/prisma.js";
 
 const text = (v) =>
   typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "";

@@ -6,6 +6,11 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Role {
+  ADMIN
+  STAFF
+}
+
 enum OrderStatus {
   PENDING
   CONFIRMED
@@ -20,6 +25,7 @@ model User {
   email          String   @unique
   hashedPassword String   @map("hashed_password")
   phone          String?
+  role           Role     @default(STAFF) // suggested
   created_at     DateTime @default(now())
   updated_at     DateTime @default(now()) @updatedAt
   orders         Order[]
@@ -35,16 +41,15 @@ model Supplier {
 
 model Inventory {
   id         Int            @id @default(autoincrement())
-  name       String         @unique @db.Citext // Laptop = laptop = LAPTOP
+  name       String         @unique @db.Citext
   type       String
-  rate Decimal @db.Decimal(10, 2)
-  quantity   Int            @default(0)        // total stock from all suppliers
+  rate       Decimal        @db.Decimal(10, 2)
+  quantity   Int            @default(0)
   created_at DateTime       @default(now())
   updated_at DateTime       @default(now()) @updatedAt
   suppliers  SupplierItem[]
 }
 
-// which supplier can supply which item, and at what price
 model SupplierItem {
   supplierId Int       @map("supplier_id")
   itemId     Int       @map("item_id")
@@ -54,6 +59,7 @@ model SupplierItem {
   orders     Order[]
 
   @@id([supplierId, itemId])
+  @@index([itemId]) // optional
 }
 
 model Order {
@@ -64,10 +70,13 @@ model Order {
   orderedById      Int          @map("ordered_by_id")
   orderedBy        User         @relation(fields: [orderedById], references: [id])
   quantity         Int
-  unitRate         Decimal      @map("unit_rate") @db.Decimal(10, 2) // price at time of order
+  unitRate         Decimal      @map("unit_rate") @db.Decimal(10, 2)
   totalValue       Decimal      @map("total_value") @db.Decimal(12, 2)
   status           OrderStatus  @default(PENDING)
   orderedAt        DateTime     @default(now()) @map("ordered_at")
   expectedDelivery DateTime?    @map("expected_delivery")
   updated_at       DateTime     @default(now()) @updatedAt
+
+  @@index([supplierId, itemId]) // optional
+  @@index([orderedById])        // optional
 }

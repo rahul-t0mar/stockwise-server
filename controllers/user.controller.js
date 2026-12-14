@@ -120,6 +120,18 @@ export async function updateUser(req, res) {
 }
 
 export async function deleteUser(req, res) {
-  await prisma.user.deleteMany({ where: { id: req.userId } });
+  try {
+    await prisma.user.deleteMany({ where: { id: req.userId } });
+  } catch (error) {
+    if (error.code === "P2003")
+      return res
+        .status(409)
+        .json({ message: "Users with orders cannot be deleted" });
+    throw error;
+  }
+  res.clearCookie("token", cookie).status(204).end();
+}
+
+export function logout(req, res) {
   res.clearCookie("token", cookie).status(204).end();
 }
