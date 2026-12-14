@@ -1,5 +1,5 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
+import {rateLimit} from "express-rate-limit";
 import * as users from "../controllers/user.controller.js";
 import { requireAuth, requireSelf } from "../middleware/auth.js";
 

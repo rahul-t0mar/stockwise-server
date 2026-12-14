@@ -6,7 +6,7 @@ import {
   verifyPassword,
 } from "../utils/password.js";
 
-const select = { id: true, name: true, email: true };
+const select = { id: true, name: true, email: true, phone: true };
 const cookie = {
   httpOnly: true,
   sameSite: "lax",
@@ -18,18 +18,23 @@ export async function createUser(req, res) {
   const { password } = req.body ?? {};
   const name = text(req.body?.name);
   const email = text(req.body?.email).toLowerCase();
+  const phone = text(req.body?.phone) || null;
 
   if (!name || !email.includes("@") || !validPassword(password)) {
-    return res
-      .status(400)
-      .json({
-        message: "Enter a name, valid email and password (8+ characters)",
-      });
+    return res.status(400).json({
+      message: "Enter a name, valid email and password (8+ characters)",
+    });
   }
 
+//   *Handles the concurrent request to create from the same account and dont leave the request hanging as a hanging request can lead to the crashing of node process.
   try {
     const user = await prisma.user.create({
-      data: { name, email, hashedPassword: await hashPassword(password) },
+      data: {
+        name,
+        email,
+        phone: phone || null,
+        hashedPassword: await hashPassword(password),
+      },
       select,
     });
     res.status(201).json(user);
@@ -81,6 +86,7 @@ export async function updateUser(req, res) {
   const data = {};
 
   if (name) data.name = name;
+  if (req.body?.phone !== undefined) data.phone = text(req.body.phone) || null;
   if (email && email !== user.email) {
     if (!email.includes("@"))
       return res.status(400).json({ message: "Invalid email" });

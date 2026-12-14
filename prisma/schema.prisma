@@ -1,22 +1,73 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
 }
 
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
 model User {
-  id BigInt @id @default(autoincrement())
-  name String
-  email String @unique
-  hashed_password String
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now())
+  id             Int      @id @default(autoincrement())
+  name           String
+  email          String   @unique
+  hashedPassword String   @map("hashed_password")
+  phone          String?
+  created_at     DateTime @default(now())
+  updated_at     DateTime @default(now()) @updatedAt
+  orders         Order[]
+}
+
+model Supplier {
+  id         Int            @id @default(autoincrement())
+  name       String         @unique @db.Citext
+  created_at DateTime       @default(now())
+  updated_at DateTime       @default(now()) @updatedAt
+  items      SupplierItem[]
+}
+
+model Inventory {
+  id         Int            @id @default(autoincrement())
+  name       String         @unique @db.Citext // Laptop = laptop = LAPTOP
+  type       String
+  rate Decimal @db.Decimal(10, 2)
+  quantity   Int            @default(0)        // total stock from all suppliers
+  created_at DateTime       @default(now())
+  updated_at DateTime       @default(now()) @updatedAt
+  suppliers  SupplierItem[]
+}
+
+// which supplier can supply which item, and at what price
+model SupplierItem {
+  supplierId Int       @map("supplier_id")
+  itemId     Int       @map("item_id")
+  rate       Decimal   @db.Decimal(10, 2)
+  supplier   Supplier  @relation(fields: [supplierId], references: [id])
+  item       Inventory @relation(fields: [itemId], references: [id])
+  orders     Order[]
+
+  @@id([supplierId, itemId])
+}
+
+model Order {
+  id               Int          @id @default(autoincrement())
+  itemId           Int          @map("item_id")
+  supplierId       Int          @map("supplier_id")
+  supplierItem     SupplierItem @relation(fields: [supplierId, itemId], references: [supplierId, itemId])
+  orderedById      Int          @map("ordered_by_id")
+  orderedBy        User         @relation(fields: [orderedById], references: [id])
+  quantity         Int
+  unitRate         Decimal      @map("unit_rate") @db.Decimal(10, 2) // price at time of order
+  totalValue       Decimal      @map("total_value") @db.Decimal(12, 2)
+  status           OrderStatus  @default(PENDING)
+  orderedAt        DateTime     @default(now()) @map("ordered_at")
+  expectedDelivery DateTime?    @map("expected_delivery")
+  updated_at       DateTime     @default(now()) @updatedAt
 }

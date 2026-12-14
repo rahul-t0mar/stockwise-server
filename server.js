@@ -12,4 +12,8 @@ app.use(express.json());
 app.use(cookieParser());
 app.use("/api/users", userRoutes);
 
+app.get("/", (req, res) => {
+    return res.send("Hello")
+})
+
 app.listen(5000, console.log("Server is up and running"));
