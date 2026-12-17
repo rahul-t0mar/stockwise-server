@@ -1,6 +1,7 @@
 import { prisma } from "../lib/prisma.js";
 
 const text = (v) => (typeof v === "string" ? v.trim() : "");
+const number = (v) => (v === "" || v == null ? NaN : Number(v));
 const select = { id: true, name: true, type: true, rate: true, quantity: true };
 
 export async function addNewItem(req, res) {
@@ -33,7 +34,12 @@ export async function addNewItem(req, res) {
         .status(409)
         .json({ message: "Item already present in the inventory" });
     }
-    throw error;
+    console.error(error);
+    return res
+      .status(500)
+      .json({
+        message: "Could not save the item. Check the database connection.",
+      });
   }
 }
 
@@ -105,5 +111,33 @@ export async function getItems(req, res) {
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: "Could not fetch items" });
+  }
+}
+
+
+export async function updateDetails(req, res) {
+  const id = number(req.params.id);
+  const name = text(req.body?.name);
+  const type = text(req.body?.type);
+
+  if (!Number.isInteger(id) || !name || !type) {
+    return res.status(400).json({ message: "Enter a valid name and type." });
+  }
+
+  try {
+    const item = await prisma.inventory.update({
+      where: { id },
+      data: { name, type },
+    });
+    return res.json(item);
+  } catch (error) {
+    if (error.code === "P2002") {
+      return res.status(409).json({ message: "An item with these details already exists" });
+    }
+    if (error.code === "P2025") {
+      return res.status(404).json({ message: "Item not found" });
+    }
+    console.error(error);
+    return res.status(500).json({ message: "Could not update the item" });
   }
 }
